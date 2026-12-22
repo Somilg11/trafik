@@ -1,5 +1,14 @@
 # trafik
 
+<p align="center">
+  <a href="https://ascii.rest/banner/?text=trafik">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://ascii.rest/banner/trafik.dark.svg?color=22d3ee,60a5fa&amp;font=slim&amp;shadow=rounded&amp;speed=slow&amp;art=go&amp;size=l">
+      <img alt="trafik, rate limiting for Go" src="https://ascii.rest/banner/trafik.svg?color=0284c7,2563eb&amp;font=slim&amp;shadow=rounded&amp;speed=slow&amp;art=go&amp;size=l" width="640">
+    </picture>
+  </a>
+</p>
+
 **Rate limiting for Go, with deterministic traffic replay.**
 
 Add per-user, per-key or per-IP admission control in a few lines. Choose from six
@@ -11,9 +20,9 @@ traffic before choosing a policy. The core library has no third-party dependenci
 [Replay](#deterministic-traffic-replay) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
 
 > **Pre-release:** installation commands target the planned v0.1.0 release and
-> require its tags to be published first. Core checks pass locally. Redis compilation
-> and integration verification remain blocked in the build sandbox. Read the
-> [validation report](docs/validation.md) before evaluating release readiness.
+> require its tags to be published first. The full local check suite has passed,
+> including real Redis integration and race tests. See the
+> [validation report](docs/validation.md) for evidence and remaining release checks.
 
 ## Why trafik?
 
@@ -360,13 +369,14 @@ full checks cover those explicitly and fail rather than silently skip integratio
 
 [GitHub Actions](.github/workflows/ci.yml) checks formatting, module hygiene, vet,
 normal/race tests, consumers and real Redis behavior. The local
-[validation report](docs/validation.md) records what actually ran and what remains
-blocked. No successful remote CI run or published-module installation is claimed.
+[validation report](docs/validation.md) records the successful full local run,
+verified checks, and remaining release work. A clean remote CI run after the
+Redis dependency-file fix and published-module installation still need verification.
 
 See [measured benchmarks and raw output](docs/benchmarks.md) for all six memory
 policies and an equivalent `golang.org/x/time/rate` token-bucket workload. Memory
 and Redis benchmarks are separate. No Redis performance results are published
-because that benchmark has not run successfully here.
+because no Redis benchmark measurements have been recorded yet.
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup,
 correctness expectations, safe Redis tests, performance reporting and PR guidance.
@@ -383,3 +393,5 @@ Maintainers can use the [v0.1.0 release checklist](docs/releasing.md).
 - [Validation status](docs/validation.md)
 - [Contributing](CONTRIBUTING.md)
 - [MIT license](LICENSE)
+
+Banner by [ascii.rest](https://ascii.rest/docs/readme/).

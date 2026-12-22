@@ -2,17 +2,15 @@
 
 The intended repository is `git@github-personal:Somilg11/trafik.git`. The public Go
 module path is `github.com/Somilg11/trafik`, without the local SSH host alias.
-The checkout initially had no Git metadata or Go module. The first sandbox
-attempt to initialize Git was denied. Later inspection found Git initialized
-and verified origin points to the supplied URL. No commit, tag, push, remote
-repository creation or deployment was performed by this implementation task.
+The initial implementation is committed as `e8641e7`. The latest Redis dependency
+updates and CI diagnostics must be included in the next reviewed commit. No release
+tag or deployment is recorded by this checklist.
 
 ## Before release
 
-1. Finish the blocked checks in [validation.md](validation.md). In particular,
-   download and tidy the Redis module, retain its generated go.sum, compile/vet it,
-   and run both real Redis integration suites and the Redis benchmarks. Do not
-   describe the Redis adapter as release-validated before these succeed.
+1. Review the successful full local run in [validation.md](validation.md). Include
+   the generated Redis go.sum and tidy go.mod changes in the release content,
+   rerun CI on that exact content, and collect real Redis benchmark measurements.
 2. Confirm ownership and public accessibility of `github.com/Somilg11/trafik`.
    Installation commands below are prospective until the tags are published.
 3. Verify the configured origin with `git remote -v`. This checkout already points
@@ -62,4 +60,6 @@ go install; the library is not an executable service.
 Before publishing, `bash scripts/check-consumer.sh` verifies local module use
 from a clean temporary consumer using an absolute local replace. That consumer
 also imports HTTP middleware and checks an admitted request followed by HTTP 429.
-It does not claim to verify a remote release or the blocked Redis module.
+`bash scripts/check-consumer.sh --redis` also verifies the optional adapter API.
+Both consumer configurations passed locally. These checks do not verify a remote
+published release.

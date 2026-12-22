@@ -115,8 +115,10 @@ The x/time comparison uses the same rate, capacity, synthetic timestamps and cos
 but trafik includes a keyed store and expiration heap. It does not isolate arithmetic
 speed. Benchmarks report allocations and measured elapsed time without universal
 rankings. Redis benchmarks include socket and script costs and must be reported
-separately. Build-sandbox restrictions blocked Redis dependency downloads and socket
-binding; therefore the adapter integration tests and Redis benchmarks remain unrun.
+separately. Redis integration and race tests passed in the maintainer's normal
+terminal, including 2,808 Lua/Go oracle comparisons. Redis benchmark measurements
+and a clean remote CI rerun are still pending. The agent sandbox restricts socket
+binding, so distinguish that environment limitation from the successful local run.
 
 ## Questions to practice
 

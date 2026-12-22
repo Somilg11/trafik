@@ -60,9 +60,10 @@ expiry tests exercise the unmodified `TIME` script.
 
 From the root, `python3 redisstore/testdata/check_lua.py` provides a second real-Redis
 Lua/Go comparison without downloading go-redis. It still needs permission to bind
-a private socket. Neither integration suite ran successfully in the build sandbox:
-network dependency downloads and Redis socket binding were blocked. Lua syntax
-compilation passed. Do not treat this as a tested Redis release yet.
+a private socket. The maintainer's full local check run passed on Redis 8.6.3,
+including integration/race tests, both consumer checks, and 2,808 Lua/Go oracle
+decisions. See [validation evidence](../docs/validation.md). A clean CI rerun and
+Redis benchmark measurements are still required before publishing v0.1.0.
 
 `replace github.com/Somilg11/trafik => ..` is for repository development. Consumers
 ignore dependency replace directives and resolve the required released root version.

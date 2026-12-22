@@ -1,16 +1,33 @@
 # Validation status
 
-Rechecked on 2026-12-23. Core functionality and local integrations passed. The
-optional Redis module still has explicitly blocked verification, so this is not
-a claim that the entire unreleased MVP is ready for production or publication.
+Rechecked on 2026-12-23. The maintainer's normal-terminal screenshot confirms
+`PASS: all checks completed` from the full checker, including real Redis
+integration/race tests and the Lua/Go oracle. Earlier sandbox restrictions are
+historical environment limits, not outstanding local test failures.
+
+## Full Redis verification
+
+- The supplied terminal screenshot shows normal and race test passes for the
+  core, comparison and Redis modules, both clean-consumer configurations, and
+  the final successful full-check result.
+- Redis 8.6.3 executed 2,808 Lua/Go oracle decisions, identical-timestamp event
+  checks, two-client concurrent admission and real-time expiry checks.
+- `redisstore/go.mod` now includes its indirect dependencies, and the generated
+  `redisstore/go.sum` is present. Both must be included in the next commit to
+  resolve the earlier GitHub dependency-hygiene failure.
+- With those dependencies available in the host cache, the agent independently
+  reran Redis `go mod tidy -diff`, vet, non-integration tests, race tests and the
+  Redis consumer successfully. The agent's tests without `TRAFIK_REDIS_TEST=1`
+  skip live Redis cases; the successful live cases come from the maintainer's
+  full-run screenshot, not an agent-sandbox claim.
 
 ## Passed in the second review
 
 - `bash scripts/check.sh --core`: formatting for all Go source files, root
   `go mod tidy`, vet, normal/race tests, and a separate clean consumer using a
   local module replace.
-- The full checker also completed tidy, vet, normal/race test compilation for the
-  comparison module before stopping at the Redis dependency download failure.
+- The earlier sandbox run completed comparison-module tidy, vet and normal/race
+  test compilation. The later full normal-terminal run also completed Redis.
 - Core statement coverage: **95.5%**. CLI: **88.2%**. Replay: **92.6%**.
   Middleware: **94.6%**. Examples compile; the plain Go
   example also ran successfully. The example HTTP listener was not started.
@@ -61,26 +78,27 @@ a claim that the entire unreleased MVP is ready for production or publication.
 - CI now checks the nested comparison module more fully, verifies an adapter
   consumer, and checks optional-module dependency-file hygiene.
 
-## Still blocked or unrun
+## Remaining release checks
 
-- **Redis Go compilation and tests:** `go mod tidy` cannot download go-redis
-  v9.17.2 because `proxy.golang.org` DNS/network access is denied. The optional
-  module's go.sum and transitive entries still need to be generated and reviewed.
-  Redis vet, unit/integration/race tests, the Redis consumer, and Redis benchmarks
-  therefore remain unverified. The full check command correctly exits nonzero.
-- **Real Redis execution:** re-attempted the Lua/Go oracle harness with installed
-  Redis 8.6.3. Its private Unix-socket bind fails with `Operation not permitted`.
-  No successful real-Redis run is claimed. Dependency access alone will not remove
-  this separate socket-permission blocker.
-- **Docker:** CLI 29.10.1 is installed, but Docker Desktop's daemon socket is absent.
-  Docker integration cannot run. CI uses disposable local redis-server processes.
-- **Remote checks:** GitHub Actions, published-module installs, remote release
-  resolution, Redis Cluster, multi-region consistency, failover and durability
-  guarantees were not verified. Cluster/multi-region support is outside scope.
+- **CI rerun:** the earlier GitHub run passed core and failed Redis's silent
+  post-tidy file check. Commit the generated dependency files and updated workflow,
+  then require a clean CI run on that content. CI now uses `go mod tidy -diff`
+  so any dependency-file mismatch is shown directly.
+- **Redis benchmarks:** the full check script runs correctness tests, not the
+  Redis benchmark. No Redis performance measurements have been recorded yet.
+- **Published installs:** remote version resolution and library/CLI installation
+  from released tags have not been verified. No release tags were created here.
+- **Operational limits:** Cluster, multi-region consistency, failover and durability
+  guarantees remain outside tested scope. Docker's daemon was unavailable; the
+  successful local integration suite used private native Redis processes.
+- **Banner preview:** README markup uses the documented ascii.rest SVG service
+  with separate light/dark sources. The browser preview host was unavailable,
+  so a live visual preview could not be performed by the agent.
 
-Origin is verified as `git@github-personal:Somilg11/trafik.git`. No commit, tag,
-push, remote repository creation or deployment was performed. The personal
-walkthrough stays local and uncommitted.
+Origin is verified as `git@github-personal:Somilg11/trafik.git`. The initial
+implementation is committed as `e8641e7`; current dependency, documentation and CI
+updates are pending commit. The agent performed no push, tag or deployment. The
+personal walkthrough stays local and Git-ignored.
 
 ## Reproduce
 

@@ -51,10 +51,9 @@ python3 redisstore/testdata/check_lua.py
 bash scripts/check-consumer.sh --redis
 ```
 
-Commit applicable `go.mod` and `go.sum` changes after tidying. The Redis dependency
-lockfile is currently a release blocker because dependency downloads were denied
-in the implementation sandbox. CI checks module hygiene instead of silently
-accepting an uncommitted lockfile generated during its run.
+Commit applicable `go.mod` and `go.sum` changes after tidying. CI runs
+`go mod tidy -diff` in each module to show missing or changed dependency files
+and fail until those updates are included in the repository.
 
 ## Implementation expectations
 

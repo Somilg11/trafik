@@ -63,10 +63,12 @@ go test -run '^$' -bench BenchmarkTokenBucket -benchmem -benchtime=1s -count=3
 
 ## Redis
 
-No Redis throughput or allocation results are published. Redis 8.6.3 was installed,
-but the sandbox denied binding its private Unix socket. The Docker daemon was
-also unavailable, and go-redis downloads were blocked. Redis benchmark code is
-provided, but was not compiled or executed here.
+No Redis throughput or allocation results are published. The full local test
+suite now passes against Redis 8.6.3, including race tests and the Lua/Go oracle.
+That test run does not execute benchmarks. Redis benchmark code compiles, but its
+measurements still need to be collected separately in a socket-enabled terminal.
+The agent sandbox continues to deny private socket binding; Docker's daemon was
+also unavailable during its checks.
 
 The benchmark uses one private Redis server, a Unix socket, one key, cost 1 and
 quota 1,000,000/second for each of six policies. It includes one EVAL round trip
