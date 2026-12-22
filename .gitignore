@@ -1,0 +1,8 @@
+/trafik
+*.test
+*.out
+coverage.*
+.DS_Store
+
+# Personal learning notes, intentionally kept outside version control.
+/docs/summary/walkthrough.md

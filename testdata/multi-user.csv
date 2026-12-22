@@ -1,0 +1,12 @@
+at_us,key,cost
+0,alice,6
+0,bob,1
+10000,alice,5
+10000,carol,4
+110000,bob,8
+200000,carol,7
+500000,alice,5
+999999,bob,2
+1000000,carol,8
+1500000,alice,6
+2200000,bob,10

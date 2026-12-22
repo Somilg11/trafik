@@ -1,0 +1,57 @@
+[
+  {
+    "at_us": 0,
+    "key": "alice",
+    "cost": 6
+  },
+  {
+    "at_us": 0,
+    "key": "bob",
+    "cost": 1
+  },
+  {
+    "at_us": 10000,
+    "key": "alice",
+    "cost": 5
+  },
+  {
+    "at_us": 10000,
+    "key": "carol",
+    "cost": 4
+  },
+  {
+    "at_us": 110000,
+    "key": "bob",
+    "cost": 8
+  },
+  {
+    "at_us": 200000,
+    "key": "carol",
+    "cost": 7
+  },
+  {
+    "at_us": 500000,
+    "key": "alice",
+    "cost": 5
+  },
+  {
+    "at_us": 999999,
+    "key": "bob",
+    "cost": 2
+  },
+  {
+    "at_us": 1000000,
+    "key": "carol",
+    "cost": 8
+  },
+  {
+    "at_us": 1500000,
+    "key": "alice",
+    "cost": 6
+  },
+  {
+    "at_us": 2200000,
+    "key": "bob",
+    "cost": 10
+  }
+]

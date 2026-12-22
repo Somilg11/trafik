@@ -1,0 +1,12 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/Somilg11/trafik/benchmarks
+cpu: Apple M3
+BenchmarkTokenBucket/trafik-8         	 4931390	       264.9 ns/op	     112 B/op	       1 allocs/op
+BenchmarkTokenBucket/trafik-8         	 4572897	       260.1 ns/op	     112 B/op	       1 allocs/op
+BenchmarkTokenBucket/trafik-8         	 4259292	       244.3 ns/op	     112 B/op	       1 allocs/op
+BenchmarkTokenBucket/x-time-rate-8    	16282702	        80.15 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTokenBucket/x-time-rate-8    	15376498	        73.52 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTokenBucket/x-time-rate-8    	15373766	        73.90 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/Somilg11/trafik/benchmarks	8.526s

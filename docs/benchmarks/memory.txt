@@ -1,0 +1,24 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/Somilg11/trafik
+cpu: Apple M3
+BenchmarkMemory/fixed-window-8         	13817157	        88.72 ns/op	       1 B/op	       0 allocs/op
+BenchmarkMemory/fixed-window-8         	13022428	        95.63 ns/op	       1 B/op	       0 allocs/op
+BenchmarkMemory/fixed-window-8         	13523215	       114.9 ns/op	       1 B/op	       0 allocs/op
+BenchmarkMemory/sliding-window-log-8   	 7108057	       185.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemory/sliding-window-log-8   	 6408692	       199.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemory/sliding-window-log-8   	 7754740	       148.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemory/sliding-window-counter-8         	11702468	       100.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemory/sliding-window-counter-8         	12270141	        96.33 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemory/sliding-window-counter-8         	12486867	        91.24 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMemory/token-bucket-8                   	 5452846	       264.0 ns/op	     112 B/op	       1 allocs/op
+BenchmarkMemory/token-bucket-8                   	 4812300	       259.9 ns/op	     112 B/op	       1 allocs/op
+BenchmarkMemory/token-bucket-8                   	 4904106	       246.1 ns/op	     112 B/op	       1 allocs/op
+BenchmarkMemory/leaky-bucket-8                   	 4858069	       238.1 ns/op	     112 B/op	       1 allocs/op
+BenchmarkMemory/leaky-bucket-8                   	 5244237	       232.3 ns/op	     112 B/op	       1 allocs/op
+BenchmarkMemory/leaky-bucket-8                   	 4817001	       242.8 ns/op	     112 B/op	       1 allocs/op
+BenchmarkMemory/gcra-8                           	 5335243	       255.9 ns/op	     112 B/op	       1 allocs/op
+BenchmarkMemory/gcra-8                           	 5092628	       236.7 ns/op	     112 B/op	       1 allocs/op
+BenchmarkMemory/gcra-8                           	 5004504	       248.5 ns/op	     112 B/op	       1 allocs/op
+PASS
+ok  	github.com/Somilg11/trafik	26.143s
