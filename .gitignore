@@ -6,3 +6,4 @@ coverage.*
 
 # Personal learning notes, intentionally kept outside version control.
 /docs/summary/walkthrough.md
+/docs/interview.md

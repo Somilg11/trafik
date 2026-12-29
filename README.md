@@ -1,5 +1,3 @@
-# trafik
-
 <p align="center">
   <a href="https://ascii.rest/banner/?text=trafik">
     <picture>
@@ -15,14 +13,10 @@ Add per-user, per-key or per-IP admission control in a few lines. Choose from si
 algorithms, keep quota in bounded memory or share it through Redis, and replay
 traffic before choosing a policy. The core library has no third-party dependencies.
 
-[Quick start](#quick-start) · [Algorithms](#choose-an-algorithm) ·
+[How it works](#how-it-works) · [Quick start](#quick-start) ·
+[Application guide](#use-trafik-in-your-application) · [Algorithms](#choose-an-algorithm) ·
 [HTTP](#http-middleware) · [Redis](#shared-quotas-with-redis) ·
 [Replay](#deterministic-traffic-replay) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
-
-> **Pre-release:** installation commands target the planned v0.1.0 release and
-> require its tags to be published first. The full local check suite has passed,
-> including real Redis integration and race tests. See the
-> [validation report](docs/validation.md) for evidence and remaining release checks.
 
 ## Why trafik?
 
@@ -42,13 +36,62 @@ traffic before choosing a policy. The core library has no third-party dependenci
 trafik is a library. It does not host an API gateway, queue requests, or provide
 an administrative service.
 
+## How it works
+
+Your code depends on one `Limiter` interface. Storage can change without changing
+handlers. The replay CLI uses the same memory implementation with a controlled clock.
+
+```mermaid
+flowchart LR
+    Client([Client]) --> MW[HTTP middleware]
+    Code[Your Go code] --> API
+    MW --> API{{Limiter interface}}
+    API --> Mem[Memory store<br/>one process]
+    API --> Red[Redis store<br/>shared quota]
+    Mem --> Pol[Six policies in Go]
+    Red --> Lua[Six policies in one Lua script]
+    Lua --> DB[(Redis)]
+    Trace[CSV or JSON trace] --> CLI[Replay CLI]
+    CLI -->|injected clock| Mem
+```
+
+Each HTTP request ends in one of four outcomes:
+
+```mermaid
+flowchart TD
+    A[Request] --> B{Identity valid?}
+    B -->|No| C[400 Bad Request]
+    B -->|Yes| D[Allow]
+    D --> E{Limiter error?}
+    E -->|Yes| F[503 Service Unavailable]
+    E -->|No| G{Quota available?}
+    G -->|No| H[429 with Retry-After<br/>quota unchanged]
+    G -->|Yes| I[Spend quota and call handler]
+```
+
+With Redis, several application instances share one quota. Each decision is atomic:
+
+```mermaid
+sequenceDiagram
+    participant A as App instance A
+    participant R as Redis
+    participant B as App instance B
+    Note over R: One unit left for user 42
+    A->>R: EVAL decision.lua
+    R->>R: Read time and state, decide, save, set expiry
+    R-->>A: allowed, remaining 0
+    B->>R: EVAL decision.lua
+    R->>R: Read time and state, decide, save, set expiry
+    R-->>B: denied, retry delay
+```
+
 ## Install
 
 Requires **Go 1.25.5 or newer**. The core module is
 [`github.com/Somilg11/trafik`](go.mod).
 
 ```sh
-# In your application module, after v0.1.0 is published:
+# In your application module:
 go get github.com/Somilg11/trafik@v0.1.0
 
 # Optional replay executable:
@@ -115,6 +158,149 @@ capacity. Impossible costs return `ErrInvalidCost`; they do not wait or spend qu
 Runnable examples: [plain Go](examples/plain/main.go),
 [weighted GoDoc example](example_test.go), and [HTTP server](examples/http/main.go).
 Read the [public types](trafik.go) or run `go doc github.com/Somilg11/trafik` locally.
+
+## Use trafik in your application
+
+This guide adds three limits to an HTTP API: login attempts per IP, API requests per
+user, and a higher cost for an expensive export.
+
+### 1. Add the module
+
+```sh
+go get github.com/Somilg11/trafik@v0.1.0
+```
+
+### 2. Add limits to your routes
+
+Create each limiter once at startup and reuse it. Creating one per request would
+give every request a fresh quota.
+
+<!-- app-guide -->
+```go
+package main
+
+import (
+    "context"
+    "errors"
+    "log"
+    "net/http"
+    "strconv"
+    "time"
+
+    "github.com/Somilg11/trafik"
+    "github.com/Somilg11/trafik/middleware"
+)
+
+type userKey struct{}
+
+// authenticate stands in for your real session, JWT or API-key check.
+func authenticate(next http.Handler) http.Handler {
+    users := map[string]string{"Bearer demo-token": "user:42"}
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        user, ok := users[r.Header.Get("Authorization")]
+        if !ok {
+            http.Error(w, "unauthorized", http.StatusUnauthorized)
+            return
+        }
+        next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, user)))
+    })
+}
+
+// userID gives the limiter the identity verified by authenticate.
+func userID(r *http.Request) (string, error) {
+    user, ok := r.Context().Value(userKey{}).(string)
+    if !ok {
+        return "", errors.New("missing authenticated user")
+    }
+    return user, nil
+}
+
+// export spends 10 units of the user's API quota instead of 1.
+func export(limiter trafik.Limiter) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        user, err := userID(r)
+        if err != nil {
+            http.Error(w, "unauthorized", http.StatusUnauthorized)
+            return
+        }
+        decision, err := limiter.AllowN(r.Context(), user, 10)
+        if err != nil {
+            http.Error(w, "rate limiter unavailable", http.StatusServiceUnavailable)
+            return
+        }
+        if !decision.Allowed {
+            seconds := int64((decision.RetryAfter + time.Second - 1) / time.Second)
+            w.Header().Set("Retry-After", strconv.FormatInt(seconds, 10))
+            http.Error(w, "rate limit exceeded", http.StatusTooManyRequests)
+            return
+        }
+        w.Write([]byte("export ready\n"))
+    }
+}
+
+func reply(text string) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(text + "\n")) }
+}
+
+func main() {
+    // 100 units per minute, with at most 20 available at once.
+    api, err := trafik.New(trafik.Config{
+        Algorithm: trafik.TokenBucket, Limit: 100, Window: time.Minute, Burst: 20,
+    })
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer api.Close()
+
+    // Never more than 5 attempts in any rolling minute.
+    login, err := trafik.New(trafik.Config{
+        Algorithm: trafik.SlidingWindowLog, Limit: 5, Window: time.Minute,
+    })
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer login.Close()
+
+    limitUser := middleware.New(api, userID)
+    limitIP := middleware.New(login, middleware.RemoteIP)
+
+    mux := http.NewServeMux()
+    mux.Handle("POST /login", limitIP(reply("login checked")))
+    mux.Handle("GET /items", authenticate(limitUser(reply("items"))))
+    mux.Handle("GET /export", authenticate(export(api)))
+
+    server := &http.Server{Addr: "127.0.0.1:8080", Handler: mux, ReadHeaderTimeout: 5 * time.Second}
+    log.Print(server.ListenAndServe())
+}
+```
+
+`authenticate` must wrap the limiter so the user is known first. `/export` calls
+`AllowN` directly and skips the middleware, which would charge one more unit.
+
+### 3. Try it
+
+```sh
+# The first 5 login attempts return 200 and the sixth returns 429.
+for i in 1 2 3 4 5 6; do
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8080/login
+done
+
+curl -i -H 'Authorization: Bearer demo-token' http://127.0.0.1:8080/items
+curl -i -H 'Authorization: Bearer demo-token' http://127.0.0.1:8080/export
+```
+
+### 4. Prepare for production
+
+- **More than one instance:** memory limits apply per process, so three instances
+  allow up to three times the quota. Replace `trafik.New` with
+  [`redisstore.New`](#shared-quotas-with-redis). Both satisfy `trafik.Limiter`, so
+  the handlers stay the same. The caller closes the Redis client.
+- **Behind a proxy:** `RemoteIP` sees the proxy's address. Supply a `KeyFunc` that
+  reads the client IP only from a proxy you trust.
+- **Choosing numbers:** export real traffic to CSV and run the
+  [replay CLI](#deterministic-traffic-replay) before enforcing a limit.
+- **Outages:** the middleware returns 503 when the limiter fails. To let requests
+  through instead, call `Allow` yourself and handle the error.
 
 ## Configuration and decision contract
 
@@ -238,7 +424,7 @@ arbitrary forwarded headers, and avoid logging raw secret API keys.
 The adapter is a separate module, keeping go-redis out of core-only applications:
 
 ```sh
-# After root v0.1.0 and redisstore/v0.1.0 are published:
+# In your application module:
 go get github.com/Somilg11/trafik/redisstore@v0.1.0
 ```
 
@@ -369,14 +555,13 @@ full checks cover those explicitly and fail rather than silently skip integratio
 
 [GitHub Actions](.github/workflows/ci.yml) checks formatting, module hygiene, vet,
 normal/race tests, consumers and real Redis behavior. The local
-[validation report](docs/validation.md) records the successful full local run,
-verified checks, and remaining release work. A clean remote CI run after the
-Redis dependency-file fix and published-module installation still need verification.
+[validation report](docs/validation.md) records verified checks, coverage and
+remaining release work.
 
 See [measured benchmarks and raw output](docs/benchmarks.md) for all six memory
-policies and an equivalent `golang.org/x/time/rate` token-bucket workload. Memory
-and Redis benchmarks are separate. No Redis performance results are published
-because no Redis benchmark measurements have been recorded yet.
+policies, an equivalent `golang.org/x/time/rate` token-bucket workload, and Redis
+decisions over a local Unix socket. Memory and Redis workloads differ and should
+not be compared directly.
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup,
 correctness expectations, safe Redis tests, performance reporting and PR guidance.
@@ -389,6 +574,7 @@ Maintainers can use the [v0.1.0 release checklist](docs/releasing.md).
 - [Core API source and GoDoc](trafik.go)
 - [Redis adapter](redisstore/README.md)
 - [Examples](examples)
+- [Architecture summary](docs/summary.md)
 - [Benchmark results](docs/benchmarks.md)
 - [Validation status](docs/validation.md)
 - [Contributing](CONTRIBUTING.md)

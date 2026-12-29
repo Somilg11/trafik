@@ -2,17 +2,13 @@
 
 The intended repository is `git@github-personal:Somilg11/trafik.git`. The public Go
 module path is `github.com/Somilg11/trafik`, without the local SSH host alias.
-The initial implementation is committed as `e8641e7`. The latest Redis dependency
-updates and CI diagnostics must be included in the next reviewed commit. No release
-tag or deployment is recorded by this checklist.
 
 ## Before release
 
-1. Review the successful full local run in [validation.md](validation.md). Include
-   the generated Redis go.sum and tidy go.mod changes in the release content,
-   rerun CI on that exact content, and collect real Redis benchmark measurements.
+1. Run `bash scripts/check.sh` and review [validation.md](validation.md). Confirm the
+   README install instructions match the version being tagged.
 2. Confirm ownership and public accessibility of `github.com/Somilg11/trafik`.
-   Installation commands below are prospective until the tags are published.
+   Installation commands work only after the tags are published.
 3. Verify the configured origin with `git remote -v`. This checkout already points
    at `git@github-personal:Somilg11/trafik.git`. If preparing another empty checkout,
    initialize Git and add that origin before publishing.
@@ -35,10 +31,19 @@ be available before the adapter is released. Keep the adapter license inside its
 module directory for distribution. Changes to either module can be versioned
 independently after this initial release.
 
-With explicit publication approval, a maintainer can commit reviewed content,
-publish the root `v0.1.0` tag, verify its resolution with the Go module proxy, and
-then publish `redisstore/v0.1.0`. Publishing a tag makes its content effectively
-immutable for consumers. No publication commands were run during implementation.
+After CI passes on the release commit, tag that commit and publish in this order:
+
+```sh
+git tag -a v0.1.0 -m "trafik v0.1.0"
+git push origin v0.1.0
+GOPROXY=https://proxy.golang.org go list -m github.com/Somilg11/trafik@v0.1.0
+
+git tag -a redisstore/v0.1.0 -m "trafik redisstore v0.1.0"
+git push origin redisstore/v0.1.0
+```
+
+Publishing a tag makes its content effectively immutable for consumers. Fix a bad
+release with a new version instead of moving the tag.
 
 ## Verify published installation
 

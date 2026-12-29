@@ -2,13 +2,14 @@
 
 Measured locally on 2026-12-23 with Go 1.25.5, darwin/arm64, Apple M3,
 GOMAXPROCS=8 (the default shown by Go's benchmark suffix). OS: Darwin 27.2.0.
-RAM information was unavailable under sandbox permissions. Benchmark processes
+RAM was not recorded. Redis was measured on 2026-12-29. Benchmark processes
 ran serially, without the race detector. The developer machine was not CPU-pinned
 or isolated from background activity, so these are illustrative local measurements.
 
 All numbers below are actual medians of three one-second benchmark samples.
 Raw samples, iteration counts and elapsed test times are retained in
-[memory.txt](benchmarks/memory.txt) and [comparison.txt](benchmarks/comparison.txt).
+[memory.txt](benchmarks/memory.txt), [comparison.txt](benchmarks/comparison.txt)
+and [redis.txt](benchmarks/redis.txt).
 Rounded allocation counts can conceal infrequent allocation; B/op is included.
 
 ## In-memory policies
@@ -63,18 +64,26 @@ go test -run '^$' -bench BenchmarkTokenBucket -benchmem -benchtime=1s -count=3
 
 ## Redis
 
-No Redis throughput or allocation results are published. The full local test
-suite now passes against Redis 8.6.3, including race tests and the Lua/Go oracle.
-That test run does not execute benchmarks. Redis benchmark code compiles, but its
-measurements still need to be collected separately in a socket-enabled terminal.
-The agent sandbox continues to deny private socket binding; Docker's daemon was
-also unavailable during its checks.
+Redis 8.6.3 and go-redis v9.17.2, on the same machine as the client.
+
+| Policy | Median us/op | B/op | allocs/op |
+| --- | ---: | ---: | ---: |
+| Fixed window | 29.5 | 1296 | 22 |
+| Sliding window log | 33.8 | 1296 | 22 |
+| Sliding window counter | 28.0 | 1296 | 22 |
+| Token bucket | 29.6 | 1304 | 23 |
+| Leaky bucket | 27.6 | 1304 | 23 |
+| GCRA | 27.5 | 1304 | 23 |
+
+Allocation columns count the Go client only. Individual samples ranged from 24.9
+to 35.5 us, and the fixed-window and token-bucket samples varied most. Differences
+between the O(1) policies are within that variation and do not rank them.
 
 The benchmark uses one private Redis server, a Unix socket, one key, cost 1 and
-quota 1,000,000/second for each of six policies. It includes one EVAL round trip
-and Lua script execution per iteration. Policy-time arrivals use actual Redis
-server time, so throughput determines traffic timing. Inspect allowed/denied mix
-before comparing runs; this is not equivalent to the synthetic memory workload.
+quota 1,000,000/second for each of six policies. Requests are sequential, with one
+in flight. Each iteration includes one EVAL round trip and Lua script execution.
+Arrivals use real Redis server time. Every request was admitted, so denial cost is
+not measured. A networked Redis adds its own round-trip time to every decision.
 
 Run independently, with a local redis-server executable and socket permissions:
 
@@ -84,6 +93,6 @@ go mod tidy
 TRAFIK_REDIS_TEST=1 go test -run '^$' -bench BenchmarkRedis -benchmem -benchtime=1s -count=3
 ```
 
-Before publishing those results, record hardware, Go version, Redis version,
+When publishing new results, record hardware, Go version, Redis version,
 transport, cardinality, rate, cost, concurrency, allowed/denied mix and raw output.
 Never substitute invented results or extrapolate these local timings to a networked service.

@@ -1,0 +1,24 @@
+goos: darwin
+goarch: arm64
+pkg: github.com/Somilg11/trafik/redisstore
+cpu: Apple M3
+BenchmarkRedis/fixed-window-8         	   46932	     24862 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/fixed-window-8         	   48969	     29530 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/fixed-window-8         	   37099	     29673 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/sliding-window-log-8   	   36074	     33298 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/sliding-window-log-8   	   34591	     34053 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/sliding-window-log-8   	   35292	     33814 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/sliding-window-counter-8         	   45174	     28052 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/sliding-window-counter-8         	   43129	     27852 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/sliding-window-counter-8         	   42886	     27952 ns/op	       100.0 allowed-%	    1296 B/op	      22 allocs/op
+BenchmarkRedis/token-bucket-8                   	   42918	     26103 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+BenchmarkRedis/token-bucket-8                   	   49272	     35459 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+BenchmarkRedis/token-bucket-8                   	   41980	     29571 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+BenchmarkRedis/leaky-bucket-8                   	   43834	     26956 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+BenchmarkRedis/leaky-bucket-8                   	   44140	     27898 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+BenchmarkRedis/leaky-bucket-8                   	   44781	     27571 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+BenchmarkRedis/gcra-8                           	   42880	     27516 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+BenchmarkRedis/gcra-8                           	   42751	     27976 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+BenchmarkRedis/gcra-8                           	   42931	     26991 ns/op	       100.0 allowed-%	    1304 B/op	      23 allocs/op
+PASS
+ok  	github.com/Somilg11/trafik/redisstore	28.539s

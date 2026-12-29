@@ -1,13 +1,48 @@
-# Architecture and interview preparation
+# Project summary and architecture
+
+trafik is a Go rate-limiting library. For each request it answers one question:
+may this identity do this much work now, and if not, when? It ships six admission
+policies, a bounded in-memory store, an optional Redis store for quotas shared
+between processes, fail-closed HTTP middleware, and a CLI that replays one traffic
+trace against every policy.
+
+| Component | Location | Responsibility |
+| --- | --- | --- |
+| Public API | `trafik.go` | Config, validation, Decision, errors, Limiter interface |
+| Policies | `algorithm.go` | Six policies as integer arithmetic over one state value |
+| Memory store | `memory.go` | Locking, key cap, expiry heap, cleanup timer, Close |
+| Redis store | `redisstore/` | One atomic Lua decision using server time |
+| Middleware | `middleware/` | Identity extraction, 429, 503 and 400 responses |
+| Replay | `internal/replay`, `cmd/trafik` | Deterministic policy comparison |
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    Client([Client]) --> MW[HTTP middleware]
+    Code[Your Go code] --> API
+    MW --> API{{Limiter interface}}
+    API --> Mem[Memory store<br/>one process]
+    API --> Red[Redis store<br/>shared quota]
+    Mem --> Pol[Six policies in Go]
+    Red --> Lua[Six policies in one Lua script]
+    Lua --> DB[(Redis)]
+    Trace[CSV or JSON trace] --> CLI[Replay CLI]
+    CLI -->|injected clock| Mem
+```
+
 The root `trafik` package exposes Config, Decision, a two-method Limiter interface,
-and the concrete bounded Memory implementation. It has no runtime dependencies.
+and the concrete bounded Memory implementation. It has no third-party dependencies.
 `middleware` depends on that interface, not on a storage implementation.
 `redisstore` is a separate optional module using go-redis; `benchmarks` isolates the
 x/time/rate development dependency. `internal/replay` invokes the same real Memory
 implementation with an injected clock, and `cmd/trafik` handles input/output only.
+
+A memory decision validates the request, takes the lock, reads a clamped clock,
+prunes expired keys, finds or creates the key's state, evaluates the policy, and
+updates the expiry heap. A Redis decision performs the equivalent steps inside one
+script. The policies therefore exist twice, in Go and in Lua. An oracle test
+compares the two implementations to catch divergence.
 
 A policy is immutable after construction. Namespace and policy fingerprints isolate
 Redis state, so changing a policy starts a fresh quota domain. This prevents mixed
@@ -104,38 +139,27 @@ HTTP middleware treats quota denial as 429 and storage errors as 503. It rounds
 Retry-After upward. Identity extraction is caller-owned. Trusting arbitrary forwarded
 headers would let clients rotate identities, so the default only uses the direct peer.
 
-## Validation and honest limits
+## Validation and limits
 
 Deterministic tests cover boundaries, weighted retry, independent keys, invalid
 arguments, rollback, cleanup and burst refill. Concurrent tests freeze policy time
 so the accepted total has a precise expected value. Replay compares identical traces,
 not wall-clock algorithm speed. Its retained-entry metric is not allocated bytes.
 
+The full local suite passes, including race tests, real Redis integration and 2,808
+Lua/Go oracle comparisons. See [validation status](validation.md) for coverage and
+open release checks.
+
 The x/time comparison uses the same rate, capacity, synthetic timestamps and cost,
 but trafik includes a keyed store and expiration heap. It does not isolate arithmetic
-speed. Benchmarks report allocations and measured elapsed time without universal
-rankings. Redis benchmarks include socket and script costs and must be reported
-separately. Redis integration and race tests passed in the maintainer's normal
-terminal, including 2,808 Lua/Go oracle comparisons. Redis benchmark measurements
-and a clean remote CI rerun are still pending. The agent sandbox restricts socket
-binding, so distinguish that environment limitation from the successful local run.
+speed. Redis measurements include socket and script costs and are reported
+separately. See [measured benchmarks](benchmarks.md).
 
-## Questions to practice
+Known limits of this version:
 
-1. Why can fixed windows admit nearly twice the quota around a boundary?
-2. What distribution assumption makes sliding counter approximate?
-3. How does weighted retry differ from waiting for the oldest log event?
-4. Why are token bucket and leaky admission meter envelopes equivalent?
-5. What does a GCRA burst of B mean, and where does the B-1 tolerance arise?
-6. Why use scaled integers instead of fractional token balances?
-7. Which timestamp additions risk losing integer precision in Lua?
-8. Why must check, mutation, expiry and capacity checks be synchronized together?
-9. Why is LRU eviction unsafe for active quota state?
-10. How can a cleanup timer retain a retired limiter, and how is it stopped?
-11. Why does a response timeout create an ambiguous mutation outcome?
-12. How would request IDs support idempotent admission, and what space would they cost?
-13. What can a single-primary Lua script guarantee during failover?
-14. Why are forwarded headers unsafe without an explicit proxy trust model?
-15. How would you shard memory locking without breaking global key capacity?
-16. How would you test a microsecond boundary without relying on scheduler timing?
-17. What does each benchmark include, and what conclusions would exceed its evidence?
+- One mutex serializes a memory limiter, so independent keys contend.
+- A full memory store rejects new identities with `ErrCapacity`. Clients that can
+  create unlimited identities can therefore deny service to new ones.
+- Exact logs cost O(E) time and space per key.
+- Every Redis decision sends the script source with `EVAL`, not `EVALSHA`.
+- Redis Cluster, multi-region consistency and idempotent retries are unsupported.
